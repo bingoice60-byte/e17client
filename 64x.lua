@@ -4,7 +4,6 @@
 local CLIENT = {}
 CLIENT.Name    = "64x Client"
 CLIENT.Version = "1.0.0"
-CLIENT.Game    = "Operation 1"
 
 -- ══════════════════════════════════════════════════════════════
 --  SERVICES
@@ -13,24 +12,20 @@ local Players          = game:GetService("Players")
 local RunService       = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
 local TweenService     = game:GetService("TweenService")
-local HttpService      = game:GetService("HttpService")
 local Lighting         = game:GetService("Lighting")
 local Camera           = workspace.CurrentCamera
 local LP               = Players.LocalPlayer
 
 -- ══════════════════════════════════════════════════════════════
 --  KEY SYSTEM
---  Keys: { [keyString] = expiry (os.time()) or math.huge for lifetime }
---  To add a timed key: insert { ["KEY-STRING"] = os.time() + seconds }
---  Lifetime = math.huge (never expires)
 -- ══════════════════════════════════════════════════════════════
 local VALID_KEYS = {
-    ["64X-L1FE-7K2M-9QBX"] = math.huge,  -- Sam lifetime key
-    -- add timed keys below:
-    -- ["64X-24HR-XXXX-XXXX"] = os.time() + 86400,       -- 24 hours
-    -- ["64X-7DAY-XXXX-XXXX"] = os.time() + 604800,      -- 7 days
-    -- ["64X-1MON-XXXX-XXXX"] = os.time() + 2592000,     -- 30 days
-    -- ["64X-1YER-XXXX-XXXX"] = os.time() + 31536000,    -- 1 year
+    ["64X-L1FE-7K2M-9QBX"] = math.huge, -- Sam lifetime key
+    -- timed key templates (uncomment and fill to add):
+    -- ["64X-24HR-XXXX-XXXX"] = os.time() + 86400,
+    -- ["64X-7DAY-XXXX-XXXX"] = os.time() + 604800,
+    -- ["64X-1MON-XXXX-XXXX"] = os.time() + 2592000,
+    -- ["64X-1YER-XXXX-XXXX"] = os.time() + 31536000,
 }
 
 local function validateKey(key)
@@ -41,199 +36,347 @@ local function validateKey(key)
 end
 
 -- ══════════════════════════════════════════════════════════════
---  KEY SCREEN GUI
+--  KEY SCREEN
 -- ══════════════════════════════════════════════════════════════
 local function showKeyScreen(callback)
-    local sg = Instance.new("ScreenGui")
-    sg.Name = "64xKeySystem"
-    sg.ResetOnSpawn = false
-    sg.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
-    sg.Parent = LP:WaitForChild("PlayerGui")
+    -- wait for PlayerGui
+    local PGui = LP:WaitForChild("PlayerGui", 15)
 
-    -- blur
+    local sg = Instance.new("ScreenGui")
+    sg.Name              = "64xKeySystem"
+    sg.ResetOnSpawn      = false
+    sg.IgnoreGuiInset    = true
+    sg.ZIndexBehavior    = Enum.ZIndexBehavior.Sibling
+    sg.DisplayOrder      = 999
+    sg.Parent            = PGui
+
+    -- background blur
     local blur = Instance.new("BlurEffect")
-    blur.Size = 24
+    blur.Size   = 20
     blur.Parent = Lighting
 
-    -- backdrop
-    local backdrop = Instance.new("Frame")
-    backdrop.Size = UDim2.fromScale(1,1)
-    backdrop.BackgroundColor3 = Color3.fromRGB(8,10,18)
-    backdrop.BackgroundTransparency = 0.15
-    backdrop.BorderSizePixel = 0
-    backdrop.Parent = sg
+    -- dark overlay
+    local overlay = Instance.new("Frame")
+    overlay.Size                  = UDim2.fromScale(1,1)
+    overlay.BackgroundColor3      = Color3.fromRGB(5,5,10)
+    overlay.BackgroundTransparency= 0.3
+    overlay.BorderSizePixel       = 0
+    overlay.ZIndex                = 1
+    overlay.Parent                = sg
 
-    -- main card
+    -- animated background gradient
+    local bgGrad = Instance.new("UIGradient")
+    bgGrad.Color = ColorSequence.new({
+        ColorSequenceKeypoint.new(0, Color3.fromRGB(8,6,20)),
+        ColorSequenceKeypoint.new(1, Color3.fromRGB(15,10,35)),
+    })
+    bgGrad.Rotation = 135
+    bgGrad.Parent   = overlay
+
+    -- card
     local card = Instance.new("Frame")
-    card.Size = UDim2.fromOffset(480, 340)
-    card.Position = UDim2.fromScale(0.5, 0.5)
-    card.AnchorPoint = Vector2.new(0.5, 0.5)
-    card.BackgroundColor3 = Color3.fromRGB(12,14,24)
-    card.BorderSizePixel = 0
-    card.Parent = sg
+    card.Size                  = UDim2.fromOffset(500, 380)
+    card.Position              = UDim2.new(0.5,0,0.6,0)
+    card.AnchorPoint           = Vector2.new(0.5,0.5)
+    card.BackgroundColor3      = Color3.fromRGB(10,8,22)
+    card.BackgroundTransparency= 1
+    card.BorderSizePixel       = 0
+    card.ZIndex                = 2
+    card.Parent                = sg
+    Instance.new("UICorner",card).CornerRadius = UDim.new(0,16)
 
-    local cardCorner = Instance.new("UICorner")
-    cardCorner.CornerRadius = UDim.new(0,14)
-    cardCorner.Parent = card
+    -- card gradient
+    local cardGrad = Instance.new("UIGradient")
+    cardGrad.Color = ColorSequence.new({
+        ColorSequenceKeypoint.new(0, Color3.fromRGB(14,10,30)),
+        ColorSequenceKeypoint.new(1, Color3.fromRGB(8,6,18)),
+    })
+    cardGrad.Rotation = 45
+    cardGrad.Parent   = card
 
-    -- gold border stroke
+    -- gold outer glow stroke
     local stroke = Instance.new("UIStroke")
-    stroke.Color = Color3.fromRGB(255,180,0)
-    stroke.Thickness = 1.5
-    stroke.Transparency = 0.3
-    stroke.Parent = card
+    stroke.Color       = Color3.fromRGB(255,180,0)
+    stroke.Thickness   = 1.5
+    stroke.Transparency= 0.2
+    stroke.Parent      = card
 
-    -- top accent bar
-    local topBar = Instance.new("Frame")
-    topBar.Size = UDim2.new(1,0,0,3)
-    topBar.Position = UDim2.fromOffset(0,0)
-    topBar.BackgroundColor3 = Color3.fromRGB(255,180,0)
-    topBar.BorderSizePixel = 0
-    topBar.Parent = card
-    Instance.new("UICorner",topBar).CornerRadius = UDim.new(0,14)
+    -- top accent line
+    local topAccent = Instance.new("Frame")
+    topAccent.Size             = UDim2.new(0.6,0,0,2)
+    topAccent.Position         = UDim2.new(0.2,0,0,0)
+    topAccent.BackgroundColor3 = Color3.fromRGB(255,180,0)
+    topAccent.BorderSizePixel  = 0
+    topAccent.ZIndex           = 3
+    topAccent.Parent           = card
+    Instance.new("UICorner",topAccent).CornerRadius = UDim.new(1,0)
 
-    -- logo image (wizard hat) — hosted on GitHub raw
+    -- bottom accent line
+    local botAccent = Instance.new("Frame")
+    botAccent.Size             = UDim2.new(0.4,0,0,2)
+    botAccent.Position         = UDim2.new(0.3,0,1,-2)
+    botAccent.BackgroundColor3 = Color3.fromRGB(255,140,0)
+    botAccent.BorderSizePixel  = 0
+    botAccent.ZIndex           = 3
+    botAccent.Parent           = card
+    Instance.new("UICorner",botAccent).CornerRadius = UDim.new(1,0)
+
+    -- logo image
     local logoFrame = Instance.new("Frame")
-    logoFrame.Size = UDim2.fromOffset(80,80)
-    logoFrame.Position = UDim2.new(0.5,0,0,30)
-    logoFrame.AnchorPoint = Vector2.new(0.5,0)
-    logoFrame.BackgroundTransparency = 1
-    logoFrame.Parent = card
+    logoFrame.Size               = UDim2.fromOffset(72,72)
+    logoFrame.Position           = UDim2.new(0.5,0,0,28)
+    logoFrame.AnchorPoint        = Vector2.new(0.5,0)
+    logoFrame.BackgroundColor3   = Color3.fromRGB(18,14,38)
+    logoFrame.BorderSizePixel    = 0
+    logoFrame.ZIndex             = 3
+    logoFrame.Parent             = card
+    Instance.new("UICorner",logoFrame).CornerRadius = UDim.new(0,12)
 
-    local logo = Instance.new("ImageLabel")
-    logo.Size = UDim2.fromScale(1,1)
-    logo.BackgroundTransparency = 1
-    -- set to your raw GitHub image URL after uploading logo.png to the repo
-    logo.Image = "rbxassetid://0" -- replace with decal asset id or keep blank
-    logo.ScaleType = Enum.ScaleType.Fit
-    logo.Parent = logoFrame
+    local logoStroke = Instance.new("UIStroke")
+    logoStroke.Color       = Color3.fromRGB(255,180,0)
+    logoStroke.Thickness   = 1
+    logoStroke.Transparency= 0.5
+    logoStroke.Parent      = logoFrame
+
+    local logoImg = Instance.new("ImageLabel")
+    logoImg.Size               = UDim2.new(1,-12,1,-12)
+    logoImg.Position           = UDim2.fromOffset(6,6)
+    logoImg.BackgroundTransparency = 1
+    -- wizard hat logo — upload logo.png to your repo as an asset and replace with decal id
+    -- to get the id: go to roblox.com/develop -> decals -> upload -> copy the id
+    -- then set: logoImg.Image = "rbxassetid://YOUR_ID_HERE"
+    logoImg.Image              = "rbxassetid://0"
+    logoImg.ScaleType          = Enum.ScaleType.Fit
+    logoImg.ZIndex             = 4
+    logoImg.Parent             = logoFrame
+
+    -- fallback text if no image
+    local logoTxt = Instance.new("TextLabel")
+    logoTxt.Size               = UDim2.fromScale(1,1)
+    logoTxt.BackgroundTransparency = 1
+    logoTxt.Text               = "64x"
+    logoTxt.TextColor3         = Color3.fromRGB(255,180,0)
+    logoTxt.TextSize           = 20
+    logoTxt.Font               = Enum.Font.GothamBold
+    logoTxt.ZIndex             = 4
+    logoTxt.Parent             = logoFrame
 
     -- title
     local title = Instance.new("TextLabel")
-    title.Size = UDim2.new(1,0,0,32)
-    title.Position = UDim2.fromOffset(0,118)
+    title.Size               = UDim2.new(1,0,0,36)
+    title.Position           = UDim2.fromOffset(0,110)
     title.BackgroundTransparency = 1
-    title.Text = "64x Client"
-    title.TextColor3 = Color3.fromRGB(255,180,0)
-    title.TextSize = 26
-    title.Font = Enum.Font.GothamBold
-    title.Parent = card
+    title.Text               = "64x Client"
+    title.TextColor3         = Color3.fromRGB(255,180,0)
+    title.TextSize           = 28
+    title.Font               = Enum.Font.GothamBold
+    title.ZIndex             = 3
+    title.Parent             = card
+
+    -- title glow effect via second label
+    local titleGlow = title:Clone()
+    titleGlow.TextColor3     = Color3.fromRGB(255,220,100)
+    titleGlow.TextTransparency = 0.7
+    titleGlow.TextSize       = 30
+    titleGlow.ZIndex         = 2
+    titleGlow.Parent         = card
 
     -- subtitle
     local sub = Instance.new("TextLabel")
-    sub.Size = UDim2.new(1,0,0,20)
-    sub.Position = UDim2.fromOffset(0,150)
+    sub.Size               = UDim2.new(1,0,0,20)
+    sub.Position           = UDim2.fromOffset(0,148)
     sub.BackgroundTransparency = 1
-    sub.Text = "Operation 1  ·  Enter your key to continue"
-    sub.TextColor3 = Color3.fromRGB(120,120,140)
-    sub.TextSize = 13
-    sub.Font = Enum.Font.Gotham
-    sub.Parent = card
+    sub.Text               = "Operation 1   ·   Enter your key to continue"
+    sub.TextColor3         = Color3.fromRGB(100,90,140)
+    sub.TextSize           = 13
+    sub.Font               = Enum.Font.Gotham
+    sub.ZIndex             = 3
+    sub.Parent             = card
 
-    -- key input box
-    local inputFrame = Instance.new("Frame")
-    inputFrame.Size = UDim2.new(1,-60,0,44)
-    inputFrame.Position = UDim2.new(0,30,0,186)
-    inputFrame.BackgroundColor3 = Color3.fromRGB(20,22,36)
-    inputFrame.BorderSizePixel = 0
-    inputFrame.Parent = card
-    Instance.new("UICorner",inputFrame).CornerRadius = UDim.new(0,8)
+    -- divider
+    local divider = Instance.new("Frame")
+    divider.Size             = UDim2.new(0.8,0,0,1)
+    divider.Position         = UDim2.new(0.1,0,0,178)
+    divider.BackgroundColor3 = Color3.fromRGB(50,40,80)
+    divider.BorderSizePixel  = 0
+    divider.ZIndex           = 3
+    divider.Parent           = card
+
+    -- input container
+    local inputCont = Instance.new("Frame")
+    inputCont.Size             = UDim2.new(1,-60,0,46)
+    inputCont.Position         = UDim2.new(0,30,0,195)
+    inputCont.BackgroundColor3 = Color3.fromRGB(18,14,36)
+    inputCont.BorderSizePixel  = 0
+    inputCont.ZIndex           = 3
+    inputCont.Parent           = card
+    Instance.new("UICorner",inputCont).CornerRadius = UDim.new(0,10)
 
     local inputStroke = Instance.new("UIStroke")
-    inputStroke.Color = Color3.fromRGB(50,52,70)
-    inputStroke.Thickness = 1
-    inputStroke.Parent = inputFrame
+    inputStroke.Color       = Color3.fromRGB(80,60,120)
+    inputStroke.Thickness   = 1
+    inputStroke.Parent      = inputCont
+
+    -- key icon label inside input
+    local keyIcon = Instance.new("TextLabel")
+    keyIcon.Size               = UDim2.fromOffset(30,46)
+    keyIcon.Position           = UDim2.fromOffset(0,0)
+    keyIcon.BackgroundTransparency = 1
+    keyIcon.Text               = "⌨"
+    keyIcon.TextColor3         = Color3.fromRGB(255,180,0)
+    keyIcon.TextSize           = 16
+    keyIcon.Font               = Enum.Font.Gotham
+    keyIcon.ZIndex             = 4
+    keyIcon.Parent             = inputCont
 
     local input = Instance.new("TextBox")
-    input.Size = UDim2.new(1,-20,1,0)
-    input.Position = UDim2.fromOffset(10,0)
+    input.Size               = UDim2.new(1,-40,1,-2)
+    input.Position           = UDim2.fromOffset(32,1)
     input.BackgroundTransparency = 1
-    input.PlaceholderText = "Enter your key..."
-    input.PlaceholderColor3 = Color3.fromRGB(80,80,100)
-    input.Text = ""
-    input.TextColor3 = Color3.fromRGB(220,220,230)
-    input.TextSize = 14
-    input.Font = Enum.Font.GothamMono
-    input.ClearTextOnFocus = false
-    input.Parent = inputFrame
+    input.PlaceholderText    = "Enter key here..."
+    input.PlaceholderColor3  = Color3.fromRGB(80,70,110)
+    input.Text               = ""
+    input.TextColor3         = Color3.fromRGB(230,220,255)
+    input.TextSize           = 15
+    input.Font               = Enum.Font.GothamMono
+    input.ClearTextOnFocus   = false
+    input.MultiLine          = false
+    input.ZIndex             = 4
+    input.Parent             = inputCont
 
     -- status label
     local status = Instance.new("TextLabel")
-    status.Size = UDim2.new(1,0,0,18)
-    status.Position = UDim2.new(0,30,0,238)
+    status.Size               = UDim2.new(1,-60,0,20)
+    status.Position           = UDim2.new(0,30,0,248)
     status.BackgroundTransparency = 1
-    status.Text = ""
-    status.TextSize = 12
-    status.Font = Enum.Font.Gotham
-    status.TextXAlignment = Enum.TextXAlignment.Left
-    status.Parent = card
+    status.Text               = ""
+    status.TextSize           = 12
+    status.Font               = Enum.Font.Gotham
+    status.TextXAlignment     = Enum.TextXAlignment.Left
+    status.ZIndex             = 3
+    status.Parent             = card
 
     -- activate button
     local btn = Instance.new("TextButton")
-    btn.Size = UDim2.new(1,-60,0,44)
-    btn.Position = UDim2.new(0,30,0,264)
-    btn.BackgroundColor3 = Color3.fromRGB(255,180,0)
-    btn.BorderSizePixel = 0
-    btn.Text = "Activate"
-    btn.TextColor3 = Color3.fromRGB(10,10,18)
-    btn.TextSize = 15
-    btn.Font = Enum.Font.GothamBold
-    btn.Parent = card
-    Instance.new("UICorner",btn).CornerRadius = UDim.new(0,8)
+    btn.Size               = UDim2.new(1,-60,0,46)
+    btn.Position           = UDim2.new(0,30,0,276)
+    btn.BackgroundColor3   = Color3.fromRGB(255,180,0)
+    btn.BorderSizePixel    = 0
+    btn.Text               = "Activate  →"
+    btn.TextColor3         = Color3.fromRGB(10,8,20)
+    btn.TextSize           = 15
+    btn.Font               = Enum.Font.GothamBold
+    btn.ZIndex             = 3
+    btn.Parent             = card
+    Instance.new("UICorner",btn).CornerRadius = UDim.new(0,10)
 
-    -- hover effect
+    -- button gradient
+    local btnGrad = Instance.new("UIGradient")
+    btnGrad.Color = ColorSequence.new({
+        ColorSequenceKeypoint.new(0, Color3.fromRGB(255,200,50)),
+        ColorSequenceKeypoint.new(1, Color3.fromRGB(220,140,0)),
+    })
+    btnGrad.Rotation = 90
+    btnGrad.Parent   = btn
+
+    -- version
+    local ver = Instance.new("TextLabel")
+    ver.Size               = UDim2.new(1,0,0,16)
+    ver.Position           = UDim2.new(0,0,1,-24)
+    ver.BackgroundTransparency = 1
+    ver.Text               = "v"..CLIENT.Version.."  ·  64x Client  ·  Operation 1"
+    ver.TextColor3         = Color3.fromRGB(50,40,70)
+    ver.TextSize           = 11
+    ver.Font               = Enum.Font.Gotham
+    ver.ZIndex             = 3
+    ver.Parent             = card
+
+    -- hover effects
     btn.MouseEnter:Connect(function()
-        TweenService:Create(btn, TweenInfo.new(0.15), {
-            BackgroundColor3 = Color3.fromRGB(255,200,50)
+        TweenService:Create(btn,TweenInfo.new(0.15),{
+            BackgroundColor3=Color3.fromRGB(255,210,80),
+            Size=UDim2.new(1,-54,0,46),
+            Position=UDim2.new(0,27,0,276),
         }):Play()
     end)
     btn.MouseLeave:Connect(function()
-        TweenService:Create(btn, TweenInfo.new(0.15), {
-            BackgroundColor3 = Color3.fromRGB(255,180,0)
+        TweenService:Create(btn,TweenInfo.new(0.15),{
+            BackgroundColor3=Color3.fromRGB(255,180,0),
+            Size=UDim2.new(1,-60,0,46),
+            Position=UDim2.new(0,30,0,276),
         }):Play()
     end)
 
-    -- version bottom
-    local ver = Instance.new("TextLabel")
-    ver.Size = UDim2.new(1,0,0,16)
-    ver.Position = UDim2.new(0,0,1,-20)
-    ver.BackgroundTransparency = 1
-    ver.Text = "v"..CLIENT.Version.."  ·  64x Client"
-    ver.TextColor3 = Color3.fromRGB(50,52,70)
-    ver.TextSize = 11
-    ver.Font = Enum.Font.Gotham
-    ver.Parent = card
+    -- input focus glow
+    input.Focused:Connect(function()
+        TweenService:Create(inputStroke,TweenInfo.new(0.2),{
+            Color=Color3.fromRGB(255,180,0),
+            Thickness=1.5,
+        }):Play()
+    end)
+    input.FocusLost:Connect(function()
+        TweenService:Create(inputStroke,TweenInfo.new(0.2),{
+            Color=Color3.fromRGB(80,60,120),
+            Thickness=1,
+        }):Play()
+    end)
 
-    -- card entrance tween
-    card.Position = UDim2.new(0.5,0,0.6,0)
-    card.BackgroundTransparency = 1
-    TweenService:Create(card, TweenInfo.new(0.4, Enum.EasingStyle.Quint), {
-        Position = UDim2.fromScale(0.5,0.5),
-        BackgroundTransparency = 0,
+    -- entrance animation
+    TweenService:Create(card,TweenInfo.new(0.5,Enum.EasingStyle.Quint,Enum.EasingDirection.Out),{
+        Position=UDim2.fromScale(0.5,0.5),
+        BackgroundTransparency=0,
     }):Play()
+    TweenService:Create(overlay,TweenInfo.new(0.4),{BackgroundTransparency=0.15}):Play()
 
-    -- button logic
+    -- force focus after a short delay (bypasses Roblox input lock on load)
+    task.delay(0.6, function()
+        pcall(function() input:CaptureFocus() end)
+    end)
+
+    -- also capture focus when card is clicked anywhere
+    overlay.InputBegan:Connect(function()
+        pcall(function() input:CaptureFocus() end)
+    end)
+    card.InputBegan:Connect(function()
+        pcall(function() input:CaptureFocus() end)
+    end)
+
+    -- validate logic
     local function tryKey()
-        local key = input.Text:gsub("%s+","")
+        local key = input.Text:gsub("%s+",""):upper()
         local ok, msg = validateKey(key)
         if ok then
-            status.TextColor3 = Color3.fromRGB(0,220,100)
-            status.Text = "✓  Key accepted — loading 64x Client..."
-            task.wait(0.8)
-            TweenService:Create(card, TweenInfo.new(0.3), {
-                BackgroundTransparency = 1,
-                Position = UDim2.new(0.5,0,0.4,0),
+            status.TextColor3 = Color3.fromRGB(0,230,120)
+            status.Text       = "✓  Key accepted — loading..."
+            TweenService:Create(btn,TweenInfo.new(0.2),{
+                BackgroundColor3=Color3.fromRGB(0,200,100),
             }):Play()
-            task.wait(0.35)
-            blur:Destroy()
+            task.wait(0.9)
+            -- exit animation
+            TweenService:Create(card,TweenInfo.new(0.35,Enum.EasingStyle.Quint),{
+                Position=UDim2.new(0.5,0,0.38,0),
+                BackgroundTransparency=1,
+            }):Play()
+            TweenService:Create(overlay,TweenInfo.new(0.35),{BackgroundTransparency=1}):Play()
+            task.wait(0.4)
+            pcall(function() blur:Destroy() end)
             sg:Destroy()
             callback(true)
         else
             status.TextColor3 = Color3.fromRGB(255,70,70)
-            status.Text = "✗  "..msg
-            TweenService:Create(inputStroke, TweenInfo.new(0.1), {Color=Color3.fromRGB(255,70,70)}):Play()
+            status.Text       = "✗  "..msg
+            -- shake animation
+            local orig = inputCont.Position
+            for i = 1, 4 do
+                TweenService:Create(inputCont,TweenInfo.new(0.05),{
+                    Position=UDim2.new(orig.X.Scale,orig.X.Offset+(i%2==0 and 6 or -6),orig.Y.Scale,orig.Y.Offset)
+                }):Play()
+                task.wait(0.055)
+            end
+            TweenService:Create(inputCont,TweenInfo.new(0.1),{Position=orig}):Play()
+            TweenService:Create(inputStroke,TweenInfo.new(0.1),{Color=Color3.fromRGB(255,70,70),Thickness=2}):Play()
             task.wait(1.5)
-            TweenService:Create(inputStroke, TweenInfo.new(0.3), {Color=Color3.fromRGB(50,52,70)}):Play()
+            TweenService:Create(inputStroke,TweenInfo.new(0.3),{Color=Color3.fromRGB(80,60,120),Thickness=1}):Play()
         end
     end
 
@@ -300,18 +443,18 @@ local CFG = {
         Value   = 90,
     },
     Misc = {
-        Noclip        = false,
-        FullBright    = false,
-        NoFog         = false,
-        ThirdPerson   = false,
-        TPDist        = 10,
-        Crosshair     = false,
-        CrossColor    = Color3.fromRGB(255,255,255),
-        CrossSize     = 10,
-        AntiAFK       = true,
-        ShowFPS       = true,
-        ShowPing      = true,
-        SpecList      = true,
+        Noclip      = false,
+        FullBright  = false,
+        NoFog       = false,
+        ThirdPerson = false,
+        TPDist      = 10,
+        Crosshair   = false,
+        CrossColor  = Color3.fromRGB(255,255,255),
+        CrossSize   = 10,
+        AntiAFK     = true,
+        ShowFPS     = true,
+        ShowPing    = true,
+        SpecList    = true,
     },
 }
 
@@ -319,10 +462,9 @@ local CFG = {
 --  UTILS
 -- ══════════════════════════════════════════════════════════════
 local function w2s(pos)
-    local vp, vis = Camera:WorldToViewportPoint(pos)
-    return Vector2.new(vp.X, vp.Y), vp.Z, vis
+    local vp,vis = Camera:WorldToViewportPoint(pos)
+    return Vector2.new(vp.X,vp.Y), vp.Z, vis
 end
-
 local function getChar(p)  return p and p.Character end
 local function getHum(p)   local c=getChar(p); return c and c:FindFirstChildOfClass("Humanoid") end
 local function getHead(p)  local c=getChar(p); return c and c:FindFirstChild("Head") end
@@ -330,7 +472,7 @@ local function getRoot(p)
     local c=getChar(p)
     return c and (c:FindFirstChild("HumanoidRootPart") or c:FindFirstChild("UpperTorso"))
 end
-local function alive(p)    local h=getHum(p); return h and h.Health>0 end
+local function alive(p)   local h=getHum(p); return h and h.Health>0 end
 local function enemy(p)
     if not CFG.ESP.TeamCheck then return true end
     return p.Team ~= LP.Team
@@ -341,13 +483,11 @@ local function hitPart(p)
         Random=({"Head","UpperTorso","HumanoidRootPart"})[math.random(1,3)]}
     return c:FindFirstChild(t[CFG.Aimbot.Hitbox] or "Head")
 end
-
-local rainbowH = 0
+local rainbowH=0
 RunService.Heartbeat:Connect(function(dt) rainbowH=(rainbowH+dt*0.3)%1 end)
 local function rainbow() return Color3.fromHSV(rainbowH,1,1) end
-
-local function newDraw(type, props)
-    local d = Drawing.new(type)
+local function newDraw(type,props)
+    local d=Drawing.new(type)
     for k,v in pairs(props) do d[k]=v end
     return d
 end
@@ -355,7 +495,7 @@ end
 -- ══════════════════════════════════════════════════════════════
 --  SKELETON
 -- ══════════════════════════════════════════════════════════════
-local BONES = {
+local BONES={
     {"Head","UpperTorso"},{"UpperTorso","LowerTorso"},
     {"UpperTorso","LeftUpperArm"},{"LeftUpperArm","LeftLowerArm"},{"LeftLowerArm","LeftHand"},
     {"UpperTorso","RightUpperArm"},{"RightUpperArm","RightLowerArm"},{"RightLowerArm","RightHand"},
@@ -366,22 +506,23 @@ local BONES = {
 -- ══════════════════════════════════════════════════════════════
 --  ESP
 -- ══════════════════════════════════════════════════════════════
-local ESPPool = {}
+local ESPPool={}
 
 local function makeESP(player)
-    local o = {}
-    o.Box      = newDraw("Square",{Visible=false,Filled=false,Color=CFG.ESP.BoxColor,Thickness=1})
-    o.BoxOut   = newDraw("Square",{Visible=false,Filled=false,Color=Color3.new(),Thickness=3})
-    o.Name     = newDraw("Text",  {Visible=false,Center=true,Outline=true,Color=Color3.new(1,1,1),Size=14,Font=Drawing.Fonts.UI})
-    o.Dist     = newDraw("Text",  {Visible=false,Center=true,Outline=true,Color=Color3.fromRGB(200,200,200),Size=12,Font=Drawing.Fonts.UI})
-    o.HPBar    = newDraw("Square",{Visible=false,Filled=true,Color=Color3.fromRGB(0,200,0)})
-    o.HPBg     = newDraw("Square",{Visible=false,Filled=true,Color=Color3.fromRGB(40,40,40)})
-    o.Tracer   = newDraw("Line",  {Visible=false,Color=CFG.ESP.TracerColor,Thickness=1})
-    o.HeadDot  = newDraw("Circle",{Visible=false,Filled=true,Color=Color3.fromRGB(255,80,80),Thickness=1})
-    o.Bones    = {}
+    local o={}
+    o.Box     =newDraw("Square",{Visible=false,Filled=false,Color=CFG.ESP.BoxColor,Thickness=1})
+    o.BoxOut  =newDraw("Square",{Visible=false,Filled=false,Color=Color3.new(),Thickness=3})
+    o.Name    =newDraw("Text",  {Visible=false,Center=true,Outline=true,Color=Color3.new(1,1,1),Size=14,Font=Drawing.Fonts.UI})
+    o.Dist    =newDraw("Text",  {Visible=false,Center=true,Outline=true,Color=Color3.fromRGB(200,200,200),Size=12,Font=Drawing.Fonts.UI})
+    o.HPBar   =newDraw("Square",{Visible=false,Filled=true,Color=Color3.fromRGB(0,200,0)})
+    o.HPBg    =newDraw("Square",{Visible=false,Filled=true,Color=Color3.fromRGB(40,40,40)})
+    o.Tracer  =newDraw("Line",  {Visible=false,Color=CFG.ESP.TracerColor,Thickness=1})
+    o.HeadDot =newDraw("Circle",{Visible=false,Filled=true,Color=Color3.fromRGB(255,80,80),Thickness=1})
+    o.Bones={}
     for i=1,#BONES do o.Bones[i]=newDraw("Line",{Visible=false,Color=Color3.new(1,1,1),Thickness=1}) end
-    o.Chams    = Instance.new("SelectionBox")
-    o.Chams.LineThickness=0.05; o.Chams.Color3=CFG.ESP.ChamsColor
+    o.Chams=Instance.new("SelectionBox")
+    o.Chams.LineThickness=0.05
+    o.Chams.Color3=CFG.ESP.ChamsColor
     o.Chams.SurfaceColor3=CFG.ESP.ChamsColor
     o.Chams.SurfaceTransparency=CFG.ESP.ChamsTransparency
     o.Chams.Parent=workspace
@@ -400,50 +541,44 @@ local function makeESP(player)
         local char=getChar(player); local root=getRoot(player)
         local head=getHead(player); local hum=getHum(player)
         if not char or not root or not head or not hum then self:hide(); return end
-
         local rpos=root.Position
         local sp,depth,vis=w2s(rpos)
         if depth<=0 then self:hide(); return end
-
         local dist=(rpos-Camera.CFrame.Position).Magnitude
         if dist>CFG.ESP.MaxDistance then self:hide(); return end
 
-        local col = CFG.ESP.RainbowESP and rainbow()
-                 or (CFG.ESP.VisibilityCheck and (vis and CFG.ESP.VisibleColor or CFG.ESP.HiddenColor))
-                 or (CFG.ESP.TeamColor and player.Team and player.TeamColor.Color)
-                 or CFG.ESP.BoxColor
+        local col=CFG.ESP.RainbowESP and rainbow()
+            or (CFG.ESP.VisibilityCheck and (vis and CFG.ESP.VisibleColor or CFG.ESP.HiddenColor))
+            or (CFG.ESP.TeamColor and player.Team and player.TeamColor.Color)
+            or CFG.ESP.BoxColor
 
         local topSP=w2s((head.CFrame*CFrame.new(0,head.Size.Y/2+0.1,0)).Position)
         local botSP=w2s((root.CFrame*CFrame.new(0,-3,0)).Position)
-        local h=math.abs(topSP.Y-botSP.Y); local w=h*0.65
-        local bx=sp.X-w/2; local by=topSP.Y
+        local h=math.abs(topSP.Y-botSP.Y); local bw=h*0.65
+        local bx=sp.X-bw/2; local by=topSP.Y
         local vp=Camera.ViewportSize
 
-        -- box
         if CFG.ESP.Boxes then
-            self.BoxOut.Size=Vector2.new(w+2,h+2); self.BoxOut.Position=Vector2.new(bx-1,by-1); self.BoxOut.Visible=true
-            self.Box.Size=Vector2.new(w,h); self.Box.Position=Vector2.new(bx,by)
+            self.BoxOut.Size=Vector2.new(bw+2,h+2); self.BoxOut.Position=Vector2.new(bx-1,by-1); self.BoxOut.Visible=true
+            self.Box.Size=Vector2.new(bw,h); self.Box.Position=Vector2.new(bx,by)
             self.Box.Color=col; self.Box.Thickness=CFG.ESP.BoxThickness; self.Box.Visible=true
         else self.Box.Visible=false; self.BoxOut.Visible=false end
 
-        -- name
         if CFG.ESP.Names then
             self.Name.Text=player.DisplayName
             self.Name.Position=Vector2.new(sp.X,by-18)
             self.Name.Color=CFG.ESP.NameColor; self.Name.Visible=true
         else self.Name.Visible=false end
 
-        -- distance
         if CFG.ESP.Distance then
             self.Dist.Text=string.format("[%dm]",math.floor(dist/3))
             self.Dist.Position=Vector2.new(sp.X,by+h+2)
             self.Dist.Color=CFG.ESP.DistColor; self.Dist.Visible=true
         else self.Dist.Visible=false end
 
-        -- health bar
         if CFG.ESP.Health then
             local ratio=math.clamp(hum.Health/hum.MaxHealth,0,1)
-            local bX=CFG.ESP.HealthBarSide=="Left" and (bx-7) or (bx+w+3)
+            local bX=CFG.ESP.HealthBarSide=="Left" and (bx-7) or (bx+bw+3)
             local hpH=h*ratio
             local hpC=Color3.fromRGB(math.floor(255*(1-ratio)),math.floor(255*ratio),0)
             self.HPBg.Size=Vector2.new(4,h); self.HPBg.Position=Vector2.new(bX,by); self.HPBg.Visible=true
@@ -451,7 +586,6 @@ local function makeESP(player)
             self.HPBar.Color=hpC; self.HPBar.Visible=true
         else self.HPBar.Visible=false; self.HPBg.Visible=false end
 
-        -- tracer
         if CFG.ESP.Tracers then
             local oy=CFG.ESP.TracerOrigin=="Bottom" and vp.Y or CFG.ESP.TracerOrigin=="Top" and 0 or vp.Y/2
             self.Tracer.From=Vector2.new(vp.X/2,oy); self.Tracer.To=Vector2.new(sp.X,by+h)
@@ -459,14 +593,12 @@ local function makeESP(player)
             self.Tracer.Thickness=CFG.ESP.TracerThickness; self.Tracer.Visible=true
         else self.Tracer.Visible=false end
 
-        -- head dot
         if CFG.ESP.HeadDot then
             local hp=w2s(head.Position)
             self.HeadDot.Position=hp; self.HeadDot.Radius=CFG.ESP.HeadDotRadius
             self.HeadDot.Color=CFG.ESP.HeadDotColor; self.HeadDot.Visible=true
         else self.HeadDot.Visible=false end
 
-        -- skeleton
         if CFG.ESP.Skeleton then
             for i,pair in ipairs(BONES) do
                 local a=char:FindFirstChild(pair[1]); local b2=char:FindFirstChild(pair[2])
@@ -482,7 +614,6 @@ local function makeESP(player)
             end
         else for _,b in pairs(self.Bones) do b.Visible=false end end
 
-        -- chams
         if CFG.ESP.Chams then
             self.Chams.Adornee=char
             self.Chams.Color3=CFG.ESP.ChamsColor
@@ -505,8 +636,7 @@ end
 -- ══════════════════════════════════════════════════════════════
 --  AIMBOT
 -- ══════════════════════════════════════════════════════════════
-local FOVCircle = newDraw("Circle",{Visible=false,Filled=false,
-    Color=Color3.new(1,1,1),Thickness=1,NumSides=64})
+local FOVCircle=newDraw("Circle",{Visible=false,Filled=false,Color=Color3.new(1,1,1),Thickness=1,NumSides=64})
 
 local function bestTarget()
     local best,score=nil,math.huge
@@ -532,20 +662,20 @@ end
 -- ══════════════════════════════════════════════════════════════
 --  MISC DRAWING
 -- ══════════════════════════════════════════════════════════════
-local CrossH   = newDraw("Line",{Visible=false,Color=Color3.new(1,1,1),Thickness=1})
-local CrossV   = newDraw("Line",{Visible=false,Color=Color3.new(1,1,1),Thickness=1})
-local SpecLbl  = newDraw("Text",{Visible=false,Color=Color3.fromRGB(255,180,0),Size=13,Font=Drawing.Fonts.UI,Outline=true})
-local FPSLbl   = newDraw("Text",{Visible=false,Color=Color3.fromRGB(200,200,200),Size=13,Font=Drawing.Fonts.UI,Outline=true})
-local PingLbl  = newDraw("Text",{Visible=false,Color=Color3.fromRGB(200,200,200),Size=13,Font=Drawing.Fonts.UI,Outline=true})
-local WaterMrk = newDraw("Text",{Visible=true, Color=Color3.fromRGB(255,180,0),Size=15,Font=Drawing.Fonts.UI,Outline=true,
-    Text="64x Client  v"..CLIENT.Version, Position=Vector2.new(8,8)})
+local CrossH  =newDraw("Line",{Visible=false,Color=Color3.new(1,1,1),Thickness=1})
+local CrossV  =newDraw("Line",{Visible=false,Color=Color3.new(1,1,1),Thickness=1})
+local SpecLbl =newDraw("Text",{Visible=false,Color=Color3.fromRGB(255,180,0),Size=13,Font=Drawing.Fonts.UI,Outline=true})
+local FPSLbl  =newDraw("Text",{Visible=false,Color=Color3.fromRGB(200,200,200),Size=13,Font=Drawing.Fonts.UI,Outline=true})
+local PingLbl =newDraw("Text",{Visible=false,Color=Color3.fromRGB(200,200,200),Size=13,Font=Drawing.Fonts.UI,Outline=true})
+local WaterMrk=newDraw("Text",{Visible=true,Color=Color3.fromRGB(255,180,0),Size=15,Font=Drawing.Fonts.UI,Outline=true,
+    Text="64x Client  v"..CLIENT.Version,Position=Vector2.new(8,8)})
 
 -- ══════════════════════════════════════════════════════════════
---  MAIN LOOP — runs only after key validated
+--  MAIN CLIENT — starts after key validated
 -- ══════════════════════════════════════════════════════════════
 local function startClient()
-    local trigCD  = 0
-    local fCount,fTimer,lastFPS = 0,0,0
+    local trigCD=0
+    local fCount,fTimer,lastFPS=0,0,0
 
     -- noclip
     RunService.Stepped:Connect(function()
@@ -587,12 +717,12 @@ local function startClient()
     -- anti-afk
     if CFG.Misc.AntiAFK then
         task.spawn(function()
-            local vrs=pcall(function() return game:GetService("VirtualInputManager") end)
             while task.wait(55) do
                 pcall(function()
-                    game:GetService("VirtualInputManager"):SendKeyEvent(true,Enum.KeyCode.A,false,game)
+                    local vrs=game:GetService("VirtualInputManager")
+                    vrs:SendKeyEvent(true,Enum.KeyCode.A,false,game)
                     task.wait(0.1)
-                    game:GetService("VirtualInputManager"):SendKeyEvent(false,Enum.KeyCode.A,false,game)
+                    vrs:SendKeyEvent(false,Enum.KeyCode.A,false,game)
                 end)
             end
         end)
@@ -602,12 +732,12 @@ local function startClient()
     RunService.Heartbeat:Connect(function(dt)
         local vp=Camera.ViewportSize
 
-        -- FOV override
+        -- fov override
         if CFG.FOV.Enabled then
             pcall(function() Camera.FieldOfView=CFG.FOV.Value end)
         end
 
-        -- FOV circle
+        -- fov circle
         FOVCircle.Position=Vector2.new(vp.X/2,vp.Y/2)
         FOVCircle.Radius=CFG.Aimbot.FOV
         FOVCircle.Visible=CFG.Aimbot.Enabled and CFG.Aimbot.FOVVisible
@@ -631,17 +761,14 @@ local function startClient()
                         end
                         if held then
                             local tcf=CFrame.new(Camera.CFrame.Position,tpos)
-                            local sm=math.clamp(CFG.Aimbot.Smoothness,0,0.99)
-                            Camera.CFrame=Camera.CFrame:Lerp(tcf,1-sm)
+                            Camera.CFrame=Camera.CFrame:Lerp(tcf,1-math.clamp(CFG.Aimbot.Smoothness,0,0.99))
                         end
                         if CFG.Aimbot.TriggerBot then
                             trigCD=trigCD-dt
                             if trigCD<=0 then
                                 local sp2=w2s(tpos)
-                                local c2=Vector2.new(vp.X/2,vp.Y/2)
-                                if (sp2-c2).Magnitude<20 then
+                                if (sp2-Vector2.new(vp.X/2,vp.Y/2)).Magnitude<20 then
                                     trigCD=CFG.Aimbot.TriggerDelay
-                                    -- fire action here if needed
                                 end
                             end
                         end
@@ -676,17 +803,17 @@ local function startClient()
             else SpecLbl.Visible=false end
         else SpecLbl.Visible=false end
 
-        -- fps / ping
+        -- fps/ping
         fCount=fCount+1; fTimer=fTimer+dt
         if fTimer>=1 then lastFPS=fCount; fCount=0; fTimer=0 end
         FPSLbl.Visible=CFG.Misc.ShowFPS
         FPSLbl.Text="FPS: "..lastFPS
         FPSLbl.Position=Vector2.new(vp.X-90,8)
-        local ok,ping=pcall(function()
+        local ok2,ping=pcall(function()
             return math.floor(game:GetService("Stats").Network.ServerStatsItem["Data Ping"]:GetValue())
         end)
         PingLbl.Visible=CFG.Misc.ShowPing
-        PingLbl.Text="Ping: "..(ok and ping or "?").."ms"
+        PingLbl.Text="Ping: "..(ok2 and ping or "?").."ms"
         PingLbl.Position=Vector2.new(vp.X-90,24)
 
         -- esp update
@@ -708,9 +835,7 @@ local function startClient()
         if ESPPool[p] then ESPPool[p]:remove(); ESPPool[p]=nil end
     end)
 
-    -- ══════════════════════════════════════════════════════════
-    --  RAYFIELD GUI
-    -- ══════════════════════════════════════════════════════════
+    -- Rayfield GUI
     local Library
     local ok2,res=pcall(function()
         return loadstring(game:HttpGet(
@@ -721,18 +846,15 @@ local function startClient()
 
     if Library then
         local Win=Library:CreateWindow({
-            Name            = "64x Client",
-            LoadingTitle    = "64x Client",
-            LoadingSubtitle = "Operation 1  ·  v"..CLIENT.Version,
+            Name="64x Client",
+            LoadingTitle="64x Client",
+            LoadingSubtitle="Operation 1  ·  v"..CLIENT.Version,
             ConfigurationSaving={Enabled=true,FolderName="64xClient",FileName="cfg"},
             KeySystem=false,
-            -- Icon: upload logo.png to repo and use raw URL, or use a Roblox asset id
         })
 
-        -- ESP tab
         local ET=Win:CreateTab("ESP",4483362458)
         ET:CreateSection("General")
-        local function etog(n,k,t) ET:CreateToggle({Name=n,CurrentValue=CFG[t][k],Flag=t..k,Callback=function(v) CFG[t][k]=v end}) end
         ET:CreateToggle({Name="Master ESP",CurrentValue=CFG.ESP.Enabled,Flag="ESPEnabled",Callback=function(v) CFG.ESP.Enabled=v end})
         ET:CreateToggle({Name="Boxes",CurrentValue=CFG.ESP.Boxes,Flag="ESPBoxes",Callback=function(v) CFG.ESP.Boxes=v end})
         ET:CreateToggle({Name="Names",CurrentValue=CFG.ESP.Names,Flag="ESPNames",Callback=function(v) CFG.ESP.Names=v end})
@@ -760,7 +882,6 @@ local function startClient()
         ET:CreateDropdown({Name="Tracer Origin",Options={"Bottom","Center","Top"},CurrentOption=CFG.ESP.TracerOrigin,Flag="ESPTracerOr",Callback=function(v) CFG.ESP.TracerOrigin=v end})
         ET:CreateDropdown({Name="Health Bar Side",Options={"Left","Right"},CurrentOption=CFG.ESP.HealthBarSide,Flag="ESPHPSide",Callback=function(v) CFG.ESP.HealthBarSide=v end})
 
-        -- Aimbot tab
         local AT=Win:CreateTab("Aimbot",4483362458)
         AT:CreateSection("Settings")
         AT:CreateToggle({Name="Aimbot",CurrentValue=CFG.Aimbot.Enabled,Flag="AimEnabled",Callback=function(v) CFG.Aimbot.Enabled=v end})
@@ -779,13 +900,11 @@ local function startClient()
         AT:CreateDropdown({Name="Target Priority",Options={"Closest","LowestHP"},CurrentOption=CFG.Aimbot.Target,Flag="AimTarget",Callback=function(v) CFG.Aimbot.Target=v end})
         AT:CreateDropdown({Name="Hitbox",Options={"Head","Neck","Torso","Random"},CurrentOption=CFG.Aimbot.Hitbox,Flag="AimHitbox",Callback=function(v) CFG.Aimbot.Hitbox=v end})
 
-        -- FOV tab
         local FT=Win:CreateTab("FOV",4483362458)
         FT:CreateSection("Field of View")
         FT:CreateToggle({Name="FOV Override",CurrentValue=CFG.FOV.Enabled,Flag="FOVEnabled",Callback=function(v) CFG.FOV.Enabled=v end})
         FT:CreateSlider({Name="FOV Value",Range={60,120},Increment=1,CurrentValue=CFG.FOV.Value,Flag="FOVValue",Callback=function(v) CFG.FOV.Value=v end})
 
-        -- Misc tab
         local MT=Win:CreateTab("Misc",4483362458)
         MT:CreateSection("Visual")
         MT:CreateToggle({Name="Noclip",CurrentValue=CFG.Misc.Noclip,Flag="MiscNoclip",Callback=function(v) CFG.Misc.Noclip=v end})
@@ -804,15 +923,13 @@ local function startClient()
 
         Library:Notify({Title="64x Client",Content="Loaded  ·  Operation 1  ·  v"..CLIENT.Version,Duration=5})
     else
-        warn("[64x] Rayfield failed to load — Drawing-only mode active")
+        warn("[64x] Rayfield failed — Drawing-only mode")
     end
 end
 
 -- ══════════════════════════════════════════════════════════════
---  BOOT — show key screen, then start
+--  BOOT
 -- ══════════════════════════════════════════════════════════════
 showKeyScreen(function(valid)
-    if valid then
-        startClient()
-    end
+    if valid then startClient() end
 end)
