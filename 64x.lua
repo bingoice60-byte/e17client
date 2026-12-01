@@ -752,9 +752,18 @@ local function startClient()
 
         if CFG.Misc.SpecList then
             local specs={}
-            for _,p in ipairs(Players:GetPlayers()) do
-                if p~=LP then local subj=p.CameraSubject; local lc=getChar(LP)
-                    if subj and lc and lc:IsAncestorOf(subj) then table.insert(specs,p.DisplayName) end end
+            local myChar=getChar(LP)
+            if myChar then
+                for _,p in ipairs(Players:GetPlayers()) do
+                    if p~=LP then
+                        -- spectators have no character in-game
+                        pcall(function()
+                            if not p.Character then
+                                table.insert(specs,p.DisplayName)
+                            end
+                        end)
+                    end
+                end
             end
             if #specs>0 then SpecLbl.Text="Spectators: "..table.concat(specs,", "); SpecLbl.Position=Vector2.new(10,vp.Y-30); SpecLbl.Visible=true else SpecLbl.Visible=false end
         else SpecLbl.Visible=false end
