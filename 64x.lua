@@ -124,7 +124,7 @@ local function playIntro(PGui, done)
     local ease = Enum.EasingStyle.Quint
     local eOut = Enum.EasingDirection.Out
 
-    -- step 1: logo fades + scales in
+    -- step 1: logo fades in — ImageLabel and TextLabel tweened separately
     task.wait(0.1)
     TweenService:Create(logo,     TweenInfo.new(0.6,ease,eOut), {ImageTransparency=0}):Play()
     TweenService:Create(logoText, TweenInfo.new(0.6,ease,eOut), {TextTransparency=0}):Play()
@@ -148,14 +148,13 @@ local function playIntro(PGui, done)
     TweenService:Create(sub, TweenInfo.new(0.4,ease,eOut), {TextTransparency=0}):Play()
     task.wait(0.9)
 
-    -- step 5: everything fades out
-    TweenService:Create(bg, TweenInfo.new(0.5,ease,eOut), {BackgroundTransparency=1}):Play()
-    for _,obj in pairs({logo,logoText,nameLabel,sub}) do
-        TweenService:Create(obj, TweenInfo.new(0.4,ease,eOut), {
-            TextTransparency=1, ImageTransparency=1
-        }):Play()
-    end
-    TweenService:Create(line, TweenInfo.new(0.3), {Size=UDim2.fromOffset(0,2)}):Play()
+    -- step 5: fade out — each object tweened with only its valid properties
+    TweenService:Create(bg,       TweenInfo.new(0.5),  {BackgroundTransparency=1}):Play()
+    TweenService:Create(logo,     TweenInfo.new(0.4),  {ImageTransparency=1}):Play()
+    TweenService:Create(logoText, TweenInfo.new(0.4),  {TextTransparency=1}):Play()
+    TweenService:Create(nameLabel,TweenInfo.new(0.4),  {TextTransparency=1}):Play()
+    TweenService:Create(sub,      TweenInfo.new(0.4),  {TextTransparency=1}):Play()
+    TweenService:Create(line,     TweenInfo.new(0.3),  {Size=UDim2.fromOffset(0,2)}):Play()
     task.wait(0.5)
     sg:Destroy()
     done()
