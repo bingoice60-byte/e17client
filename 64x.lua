@@ -334,7 +334,7 @@ local function showKeyScreen(PGui, callback)
     input.Text               = ""
     input.TextColor3         = Color3.fromRGB(230,225,255)
     input.TextSize           = 15
-    input.Font               = Enum.Font.GothamMono
+    input.Font               = Enum.Font.Code
     input.ClearTextOnFocus   = false
     input.MultiLine          = false
     input.TextXAlignment     = Enum.TextXAlignment.Left
