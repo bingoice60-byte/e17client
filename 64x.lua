@@ -17,8 +17,8 @@ local LP               = Players.LocalPlayer
 --  KEY SYSTEM
 -- ══════════════════════════════════════════════════════════════
 local VALID_KEYS = {
-    ["64X-L1FE-7K2M-9QBX"] = math.huge,
-    -- ["64X-24HR-XXXX-XXXX"] = os.time() + 86400,
+    ["64X-L1FE-7K2M-9QBX"] = math.huge,           -- Sam lifetime
+    ["64X-24HR-ABCD-1234"] = os.time() + 86400,   -- 24 hour key
     -- ["64X-7DAY-XXXX-XXXX"] = os.time() + 604800,
     -- ["64X-1MON-XXXX-XXXX"] = os.time() + 2592000,
     -- ["64X-1YER-XXXX-XXXX"] = os.time() + 31536000,
